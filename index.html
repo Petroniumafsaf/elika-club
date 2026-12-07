@@ -3738,43 +3738,6 @@ function wNorms(){
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a='xnsec'],[data-a='xngrp']");if(!b)return;
   if(b.dataset.a==="xnsec"){st.nsec=b.dataset.v}else{st.ngrp={...(st.ngrp||{}),[st.nsec||"tr-adv"]:+b.dataset.v}}render()});
 
-/* ================= помощник в приложении ================= */
-const ASSIST_EX=["В СО(п)-1 сегодня не было Ершовой и Поповой","Вчера в СО(б)-2 были все","В СО(б)-2 были только Хренов и Михайлюк","Удали Иванову Анну","Хренов оплатил ноябрь","Переведи Давыдову в СО(п)-1","Добавь турнир «Кубок Невы» 20 декабря","Запиши в чат: купить новые номера"];
-function wAssist(){
-  const log=st.asLog||(st.asLog=[]);
-  let h=`<section class="card"><div class="form" style="padding:0"><label for="as-text">Что изменить в журнале</label>
-    <textarea id="as-text" rows="3" placeholder="Например: в СО(п)-1 сегодня не было Ершовой">${esc(st.asDraft||"")}</textarea>
-    <div class="row between"><span class="muted" style="font-size:13px">Можно наговорить: микрофон на клавиатуре телефона</span><button class="btn primary" data-a="xassend" ${st.asBusy?"disabled":""}>${st.asBusy?"Разбираю…":"Отправить"}</button></div></div></section>`;
-  if(!log.length)h+=`<section><div class="sec-h"><h2>Примеры</h2><small>нажмите, чтобы подставить</small></div><div class="chips">${ASSIST_EX.map(t=>`<button class="pill" data-a="xasex" data-v="${esc(t)}">${esc(t)}</button>`).join("")}</div>
-    <p class="muted" style="font-size:14px;margin-top:14px">Помощник понимает посещаемость, оплаты, новых детей и изменения в их данных, турниры, результаты и записи в чат тренеров. Он сначала показывает, что изменит, и записывает только после «Да».</p></section>`;
-  h+=log.slice().reverse().map(e=>`<section class="card ${e.state==="wait"?"ink":""}"><p style="margin:0 0 8px;font-weight:500">«${esc(e.text)}»</p>
-    ${e.lines&&e.lines.length?`<div style="white-space:pre-wrap;font-size:15px;line-height:1.6">${esc(e.lines.join("\n"))}</div>`:""}
-    ${e.msg&&!(e.lines&&e.lines.length)?`<p class="muted" style="margin:0;white-space:pre-wrap">${esc(e.msg)}</p>`:""}
-    ${e.state==="wait"?`<div class="row" style="margin-top:12px"><button class="btn" data-a="xasno" data-id="${e.id}">Отмена</button><button class="btn primary" data-a="xasok" data-id="${e.id}">Да, записать</button></div>`:""}
-    ${e.state==="done"?`<p style="margin:10px 0 0;color:#2E9E5B;font-weight:500">Записано ✓</p>`:""}${e.state==="no"?`<p class="muted" style="margin:10px 0 0">Отменено</p>`:""}${e.state==="err"?`<p style="margin:10px 0 0;color:var(--danger)">${esc(e.err||"Не получилось")}</p>`:""}</section>`).join("");
-  return h;
-}
-document.addEventListener("input",e=>{if(e.target.id==="as-text")st.asDraft=e.target.value});
-document.addEventListener("click",async e=>{
-  const b=e.target.closest("[data-a='xassend'],[data-a='xasex'],[data-a='xasok'],[data-a='xasno']");if(!b)return;const a=b.dataset.a;
-  if(a==="xasex"){st.asDraft=b.dataset.v;render();setTimeout(()=>{const t=$("#as-text");if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}},0);return}
-  if(a==="xassend"){const text=(st.asDraft||"").trim();if(!text){toast("Напишите, что изменить");return}if(st.asBusy)return;
-    st.asBusy=true;render();
-    const ent={id:"a"+Date.now(),text,state:"",lines:[],msg:""};
-    try{const r=await api({action:"assist",text});
-      if(!r.ok)throw r;Object.assign(ent,{lines:r.lines||[],msg:r.msg||"",key:r.key||"",state:r.key?"wait":""});
-      if(!r.key&&!ent.msg&&!ent.lines.length)ent.msg="Не понял, что нужно изменить. Попробуйте сформулировать иначе.";
-      st.asDraft=""}
-    catch(err){ent.state="err";ent.err=err&&err.error==="not_allowed"?"Нет доступа":"Помощник сейчас недоступен. Проверьте интернет и повторите."}
-    st.asBusy=false;(st.asLog||(st.asLog=[])).push(ent);render();return}
-  const ent=(st.asLog||[]).find(x=>x.id===b.dataset.id);if(!ent||ent.state!=="wait")return;
-  if(a==="xasno"){ent.state="no";render();try{await api({action:"assist_no",key:ent.key})}catch(e){}return}
-  if(a==="xasok"){ent.state="busy";render();
-    try{const r=await api({action:"assist_ok",key:ent.key});if(!r.ok)throw r;ent.state="done";rev=r.rev||rev;await pull()}
-    catch(err){ent.state="err";ent.err=err&&err.error==="expired"?"Время вышло — отправьте команду ещё раз.":"Не сохранилось. Повторите."}
-    render()}
-});
-
 /* ================= новый интерфейс: нижнее меню, поиск, мои группы, карточка ребёнка ================= */
 const ICO={
   home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -3797,7 +3760,6 @@ if(mine()&&!st.kgroup)st.kgroup="__my";
 
 function ensureShell(){
   if(!$("#bnav")){const b=document.createElement("nav");b.id="bnav";b.className="bnav";b.setAttribute("aria-label","Разделы");document.body.appendChild(b)}
-  if(!$("#sheetHost")){const s=document.createElement("div");s.id="sheetHost";document.body.appendChild(s)}
 }
 function renderNav(){
   ensureShell();
@@ -3805,7 +3767,6 @@ function renderNav(){
   const cur=isMoreTab(st.tab)?"more":st.tab==="kid"?(st.prevTab&&!isMoreTab(st.prevTab)?st.prevTab:"kids"):st.tab;
   $("#bnav").innerHTML=MAIN_TABS.map(([k,n,ic])=>`<button data-a="tab" data-v="${k}" ${cur===k?'aria-current="page"':""}>${svg(ic)}<span>${n}</span>${k==="more"&&un?`<i class="dot">${un}</i>`:""}</button>`).join("");
   const n=$("#nav");if(!n.dataset.built){n.dataset.built="1";n.innerHTML=`<div class="tb"><span class="brand"><img class="logo" src="${ELIKA_LOGO}" width="36" height="36" alt=""><span>Элика-Арт</span></span><div class="gs"><span class="gs-i">${svg("search",18)}</span><input id="gsearch" type="search" placeholder="Найти ребёнка" autocomplete="off" aria-label="Найти ребёнка"><div class="gres" id="gres" hidden></div></div></div>`}
-  renderSheet();
 }
 function gsearchResults(q){
   q=q.trim().toLowerCase();const box=$("#gres");if(!box)return;
@@ -3881,21 +3842,10 @@ function wKid(){
   return h;
 }
 
-/* ---- лист помощника ---- */
-function renderSheet(){const host=$("#sheetHost");if(!host)return;
-  if(!st.sheet||!loaded){if(host.innerHTML)host.innerHTML="";document.body.classList.remove("noscroll");return}
-  const keep=document.activeElement&&document.activeElement.id==="as-text",sel=keep?document.activeElement.selectionStart:null;
-  host.innerHTML=`<div class="sheet-bg" data-a="xsheetclose"></div><div class="sheet" role="dialog" aria-label="Помощник"><div class="sheet-h"><h2>Помощник</h2><button class="iconbtn" data-a="xsheetclose" aria-label="Закрыть">${svg("close",20)}</button></div>${wAssist()}</div>`;
-  document.body.classList.add("noscroll");
-  if(keep){const t=$("#as-text");if(t){t.focus();try{t.setSelectionRange(sel,sel)}catch(e){}}}
-}
-
-/* ---- действия ---- */
 document.addEventListener("click",e=>{
-  const b=e.target.closest("[data-a='xkid'],[data-a='xback'],[data-a='xsheet'],[data-a='xsheetclose'],[data-a='xqa'],[data-a='xmg'],[data-a='xmgdone'],[data-a='xmgedit']");if(!b)return;const a=b.dataset.a;
+  const b=e.target.closest("[data-a='xkid'],[data-a='xback'],[data-a='xqa'],[data-a='xmg'],[data-a='xmgdone'],[data-a='xmgedit']");if(!b)return;const a=b.dataset.a;
     if(a==="xkid"){if(st.tab!=="kid")st.prevTab=st.tab;st.kidId=b.dataset.id;st.kedit=null;st.tab="kid";const g=$("#gsearch");if(g){g.value="";g.blur()}const r=$("#gres");if(r)r.hidden=true;render();window.scrollTo({top:0});return}
   if(a==="xback"){st.kedit=null;st.tab=st.prevTab&&st.prevTab!=="kid"?st.prevTab:"kids";render();return}
-  if(a==="xsheetclose"){st.sheet=false;render();return}
   if(a==="xqa"){if(b.dataset.v==="att"){const tl=todaysLessons(today()).filter(s=>!mine()||mine().includes(s.group));const gs=[...new Set(tl.map(s=>s.group))];
       st.tab="lessons";if(gs.length===1){st.attOpen={date:today(),group:gs[0]};st.attSel=null}render();window.scrollTo({top:0});return}
     st.tab="kids";if(mine())st.kgroup="__my";render();window.scrollTo({top:0});toast("Нажмите на кружок рядом с ребёнком: зелёный — оплачено");return}
@@ -3903,7 +3853,6 @@ document.addEventListener("click",e=>{
   if(a==="xmgedit"){st.mgBackup=(myGroups||[]).slice();st.mgEdit=true;render();return}
   if(a==="xmgdone"){if(b.dataset.v==="cancel")myGroups=st.mgBackup||myGroups;st.mgEdit=false;saveMine();st.kgroup=mine()?"__my":"";render();if(b.dataset.v!=="cancel"&&mine())toast("Сохранено: "+mine().join(", "));return}
 });
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&st.sheet){st.sheet=false;render()}});
 
 const ELIKA_LOGO="data:image/webp;base64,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";
 /* ================= календарь ================= */
